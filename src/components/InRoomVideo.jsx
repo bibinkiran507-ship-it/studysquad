@@ -56,6 +56,17 @@ function isPlaceholderUrl(url = '') {
   );
 }
 
+function detectMeetingPlatform(url = '', fallbackPlatform = 'Google Meet') {
+  const lower = String(url || '').trim().toLowerCase();
+  if (!lower) return fallbackPlatform;
+  if (lower.includes('meet.google.com') || lower.includes('meet.new')) return 'Google Meet';
+  if (lower.includes('zoom.us') || lower.includes('zoom.com')) return 'Zoom';
+  if (lower.includes('discord.gg') || lower.includes('discord.com')) return 'Discord';
+  if (lower.includes('teams.microsoft.com') || lower.includes('teams.live.com')) return 'Teams';
+  if (lower.includes('jit.si')) return 'Jitsi Meet';
+  return fallbackPlatform;
+}
+
 function buildJitsiUrl(squad) {
   const rawSlug = String(squad?.id || squad?.name || 'room')
     .replace(/[^a-zA-Z0-9_-]/g, '')
@@ -1098,6 +1109,9 @@ const InRoomVideo = memo(function InRoomVideo({ squad, user, socket, openAuthMod
 
   const platformName = squad?.platform || 'Google Meet';
   const hasCustomExternalLink = !isPlaceholderUrl(meetingUrl);
+  const detectedPlatform = hasCustomExternalLink
+    ? detectMeetingPlatform(meetingUrl, 'External Call')
+    : platformName;
   const effectiveMeetingUrl = hasCustomExternalLink
     ? meetingUrl.trim()
     : getFallbackMeetingUrl(platformName);
@@ -1111,16 +1125,31 @@ const InRoomVideo = memo(function InRoomVideo({ squad, user, socket, openAuthMod
 
   const handleSaveMeetingUrl = async (e) => {
     e.preventDefault();
-    if (!meetingInput.trim()) return;
+    const cleaned = meetingInput.trim();
+    if (!cleaned) return;
     setIsSavingMeeting(true);
     try {
-      await squadsAPI.update(squad.id, { meetingUrl: meetingInput.trim() });
-      setMeetingUrl(meetingInput.trim());
+      await squadsAPI.update(squad.id, { meetingUrl: cleaned });
+      setMeetingUrl(cleaned);
       setIsEditingMeeting(false);
     } catch {
-      setMeetingUrl(meetingInput.trim());
+      setMeetingUrl(cleaned);
       setIsEditingMeeting(false);
     } finally {
+      setIsSavingMeeting(false);
+    }
+  };
+
+  const handleClearMeetingUrl = async () => {
+    setIsSavingMeeting(true);
+    try {
+      await squadsAPI.update(squad.id, { meetingUrl: '' });
+    } catch {
+      // Clear locally for non-owner preview
+    } finally {
+      setMeetingUrl('');
+      setMeetingInput('');
+      setIsEditingMeeting(false);
       setIsSavingMeeting(false);
     }
   };
@@ -1254,12 +1283,16 @@ const InRoomVideo = memo(function InRoomVideo({ squad, user, socket, openAuthMod
                 setIsEditingMeeting(!isEditingMeeting);
                 setMeetingInput(meetingUrl);
               }}
-              className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-neutral-200 border border-white/10 font-semibold inline-flex items-center gap-1 transition-all cursor-pointer text-xs"
-              title="Set optional external Google Meet, Zoom or Discord link"
+              className={`px-2.5 py-1.5 rounded-xl border font-semibold inline-flex items-center gap-1 transition-all cursor-pointer text-xs ${
+                isEditingMeeting
+                  ? 'bg-amber-400/20 text-amber-200 border-amber-400/50'
+                  : 'bg-white/10 hover:bg-white/20 text-neutral-200 border-white/10'
+              }`}
+              title="Start or pin an external Google Meet, Zoom or Discord call link"
             >
               <Edit2 className="w-3 h-3 text-amber-400" />
               <span className="hidden sm:inline">
-                {isEditingMeeting ? 'Cancel' : hasCustomExternalLink ? 'Edit Link' : 'Add Meet/Zoom'}
+                {isEditingMeeting ? 'Close' : hasCustomExternalLink ? 'Edit Call Link' : 'Meet / Zoom'}
               </span>
             </button>
           )}
@@ -1294,39 +1327,97 @@ const InRoomVideo = memo(function InRoomVideo({ squad, user, socket, openAuthMod
             href={effectiveMeetingUrl}
             target="_blank"
             rel="noreferrer"
-            className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-emerald-300 border border-emerald-500/30 font-bold inline-flex items-center gap-1 transition-all cursor-pointer"
-            title={`Open external ${platformName} in new tab`}
+            className={`px-2.5 py-1.5 rounded-xl font-bold inline-flex items-center gap-1 transition-all cursor-pointer border ${
+              hasCustomExternalLink
+                ? 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border-emerald-400/50 shadow-xs'
+                : 'bg-white/10 hover:bg-white/20 text-emerald-300 border-emerald-500/30'
+            }`}
+            title={
+              hasCustomExternalLink
+                ? `Join pinned ${detectedPlatform} call in new tab`
+                : `Open ${detectedPlatform} in new tab`
+            }
           >
-            <span className="hidden sm:inline">{platformName}</span>
+            <span className="hidden sm:inline">
+              {hasCustomExternalLink ? `Join ${detectedPlatform}` : detectedPlatform}
+            </span>
             <ExternalLink className="w-3.5 h-3.5" />
           </a>
         </div>
       </div>
 
-      {/* Inline External Link Editor */}
+      {/* Inline External Video Call Quick-Launch + Link Pinning Panel */}
       {isEditingMeeting && (
-        <form
-          onSubmit={handleSaveMeetingUrl}
-          className="px-4 py-2 bg-emerald-950/40 border-b border-emerald-500/30 flex items-center gap-2 text-xs shrink-0"
-        >
-          <LinkIcon className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-          <input
-            type="url"
-            value={meetingInput}
-            onChange={(e) => setMeetingInput(e.target.value)}
-            placeholder={`Paste custom ${platformName} URL (e.g. https://meet.google.com/abc-defg-hij)...`}
-            className="flex-1 bg-black/60 border border-white/20 rounded-xl px-3 py-1.5 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-emerald-400 font-mono"
-            required
-          />
-          <button
-            type="submit"
-            disabled={isSavingMeeting}
-            className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs inline-flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50"
-          >
-            <Save className="w-3 h-3" />
-            <span>{isSavingMeeting ? 'Saving...' : 'Save'}</span>
-          </button>
-        </form>
+        <div className="px-4 py-2.5 bg-emerald-950/45 border-b border-emerald-500/30 space-y-2 text-xs shrink-0">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-[11px] font-semibold text-neutral-300 mr-1">
+                Quick Launch:
+              </span>
+              <a
+                href="https://meet.google.com/new"
+                target="_blank"
+                rel="noreferrer"
+                className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-400/30 font-semibold text-[11px] inline-flex items-center gap-1 transition-all"
+              >
+                <span>New Google Meet</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+              <a
+                href="https://zoom.us/start/videomeeting"
+                target="_blank"
+                rel="noreferrer"
+                className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-sky-500/25 text-sky-200 border border-sky-400/30 font-semibold text-[11px] inline-flex items-center gap-1 transition-all"
+              >
+                <span>Zoom</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+              <a
+                href="https://discord.com/app"
+                target="_blank"
+                rel="noreferrer"
+                className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-indigo-500/25 text-indigo-200 border border-indigo-400/30 font-semibold text-[11px] inline-flex items-center gap-1 transition-all"
+              >
+                <span>Discord</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
+            <span className="text-[11px] text-neutral-400 hidden md:inline">
+              Start a call above, then paste the link below to pin for your squad
+            </span>
+          </div>
+
+          <form onSubmit={handleSaveMeetingUrl} className="flex items-center gap-2">
+            <LinkIcon className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+            <input
+              type="url"
+              value={meetingInput}
+              onChange={(e) => setMeetingInput(e.target.value)}
+              placeholder="Paste Google Meet, Zoom, or Discord link (e.g. https://meet.google.com/abc-defg-hij)..."
+              className="flex-1 bg-black/60 border border-white/20 rounded-xl px-3 py-1.5 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-emerald-400 font-mono"
+              required
+            />
+            <button
+              type="submit"
+              disabled={isSavingMeeting}
+              className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs inline-flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50"
+            >
+              <Save className="w-3 h-3" />
+              <span>{isSavingMeeting ? 'Saving...' : 'Save'}</span>
+            </button>
+            {hasCustomExternalLink && (
+              <button
+                type="button"
+                onClick={handleClearMeetingUrl}
+                disabled={isSavingMeeting}
+                className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-rose-500/25 text-neutral-200 hover:text-rose-200 border border-white/10 text-xs font-semibold transition-all cursor-pointer disabled:opacity-50"
+                title="Remove pinned call link"
+              >
+                Clear
+              </button>
+            )}
+          </form>
+        </div>
       )}
 
       {/* Optional Persistent Media Warning Banner */}
@@ -1747,7 +1838,7 @@ const InRoomVideo = memo(function InRoomVideo({ squad, user, socket, openAuthMod
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
             <span>
               Built-in Unlimited WebRTC Video + Live Whiteboard + External{' '}
-              <strong className="text-emerald-300 font-mono">{platformName}</strong>
+              <strong className="text-emerald-300 font-mono">{detectedPlatform}</strong>
             </span>
           </div>
           <span>
