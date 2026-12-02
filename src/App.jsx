@@ -140,9 +140,10 @@ function AppInner() {
     };
   }, [user?.id]);
 
-  // Request browser notification permission gently on first interaction
+  // Request browser notification permission gently after the student signs in
   useEffect(() => {
     if (
+      user &&
       typeof window !== 'undefined' &&
       'Notification' in window &&
       Notification.permission === 'default'
@@ -155,7 +156,7 @@ function AppInner() {
       window.addEventListener('click', requestPerm, { once: true });
       return () => window.removeEventListener('click', requestPerm);
     }
-  }, []);
+  }, [user]);
 
   // Fetch real squads from PostgreSQL backend (with automatic 1.5s retry if server is waking up)
   const loadSquads = useCallback(async () => {
@@ -442,12 +443,16 @@ function AppInner() {
 
   const handleJoinFromAlert = useCallback(
     (squadId) => {
+      if (!user) {
+        openAuthModal('register');
+        return;
+      }
       const target = squads.find((s) => s.id === squadId);
       if (target) {
         setActiveSquadRoom(target);
       }
     },
-    [squads]
+    [squads, user, openAuthModal]
   );
 
   const isAnyHeavyModalOpen = Boolean(
@@ -561,7 +566,14 @@ function AppInner() {
             isOpen={isCalendarModalOpen}
             onClose={() => setIsCalendarModalOpen(false)}
             squads={squads}
-            onOpenSquadRoom={(squad) => setActiveSquadRoom(squad)}
+            onOpenSquadRoom={(squad) => {
+              if (!user) {
+                setIsCalendarModalOpen(false);
+                openAuthModal('register');
+                return;
+              }
+              setActiveSquadRoom(squad);
+            }}
           />
         </Suspense>
       )}
@@ -616,8 +628,12 @@ function AppRoot() {
     );
   }
 
-  // Not signed in -> always show the full-screen Login Page first on https://studysquadai.com
-  if (!user) {
+  const hasResetToken =
+    typeof window !== 'undefined' &&
+    Boolean(new URLSearchParams(window.location.search).get('resetToken'));
+
+  // Only show full-screen LoginPage when arriving from a password-reset email link (?resetToken=...)
+  if (!user && hasResetToken) {
     return (
       <Suspense
         fallback={
@@ -631,7 +647,7 @@ function AppRoot() {
     );
   }
 
-  // Signed in -> immediately enter the live landing page and squads!
+  // Show the live Homepage & Squad Directory immediately so visitors can explore before signing in
   return <AppInner />;
 }
 

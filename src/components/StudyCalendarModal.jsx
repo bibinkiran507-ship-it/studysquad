@@ -77,7 +77,7 @@ export default function StudyCalendarModal({
   onOpenSquadRoom,
   preselectedSquadId = null,
 }) {
-  const { user } = useAuth();
+  const { user, openAuthModal } = useAuth();
 
   // State
   const [events, setEvents] = useState([]);
@@ -215,6 +215,11 @@ export default function StudyCalendarModal({
   // Create new event
   const handleCreateEvent = async (e) => {
     e.preventDefault();
+    if (!user) {
+      onClose();
+      openAuthModal('register');
+      return;
+    }
     if (!formTitle || !formDate) return;
 
     try {
@@ -251,6 +256,11 @@ export default function StudyCalendarModal({
 
   // Toggle complete
   const handleToggleComplete = async (eventItem) => {
+    if (!user) {
+      onClose();
+      openAuthModal('login');
+      return;
+    }
     const updatedStatus = !eventItem.isCompleted;
     const idStr = String(eventItem?.id || '');
     setEvents((prev) =>
@@ -268,6 +278,11 @@ export default function StudyCalendarModal({
 
   // Delete event
   const handleDeleteEvent = async (id) => {
+    if (!user) {
+      onClose();
+      openAuthModal('login');
+      return;
+    }
     const idStr = String(id || '');
     setEvents((prev) => prev.filter((ev) => ev.id !== id));
     try {
@@ -364,7 +379,14 @@ export default function StudyCalendarModal({
           <div className="flex items-center gap-2.5">
             <button
               type="button"
-              onClick={() => setIsAddFormOpen(!isAddFormOpen)}
+              onClick={() => {
+                if (!user) {
+                  onClose();
+                  openAuthModal('register');
+                  return;
+                }
+                setIsAddFormOpen(!isAddFormOpen);
+              }}
               className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-neutral-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-lg shadow-emerald-500/25 transition-all cursor-pointer"
             >
               <Plus className="w-4 h-4" />

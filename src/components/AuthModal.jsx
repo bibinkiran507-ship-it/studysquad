@@ -160,7 +160,7 @@ export default function AuthModal() {
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
         {/* Subtle Backdrop */}
         <motion.div
           initial={{ opacity: 0 }}
