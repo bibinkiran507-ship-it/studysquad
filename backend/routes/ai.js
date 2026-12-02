@@ -76,7 +76,7 @@ const parseGeminiJson = (rawText) => {
 let cachedGenAI = null;
 let cachedGenAIKey = '';
 const getGenAIClient = () => {
-  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim().replace(/^["']|["']$/g, '');
   if (!apiKey || apiKey === 'YOUR_GEMINI_API_KEY_HERE') return null;
   if (!cachedGenAI || cachedGenAIKey !== apiKey) {
     cachedGenAI = new GoogleGenerativeAI(apiKey);
@@ -153,7 +153,7 @@ const invokeModelOnce = async (genAI, modelName, contents, options, timeoutMs) =
     return { text, modelName };
   } catch (err) {
     const msg = String(err?.message || '');
-    console.warn(`[AI] ${modelName} failed:`, msg.slice(0, 160));
+    console.warn(`[AI] ${modelName} failed:`, msg.slice(0, 480));
     if (msg.includes('404') || msg.includes('Not Found')) {
       notFoundModels.add(modelName);
       unhealthyModelUntil.set(modelName, Date.now() + NOT_FOUND_COOLDOWN_MS);
@@ -170,7 +170,11 @@ const invokeModelOnce = async (genAI, modelName, contents, options, timeoutMs) =
 
 // Live-verified Groq models (Nov 2026): 0.4s–2.7s real AI responses across 3 independent RPM pools
 const GROQ_TEXT_MODELS = ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'];
-const GROQ_VISION_MODELS = ['qwen/qwen3.8-27b', 'meta-llama/llama-4-scout-17b-16e-instruct'];
+const GROQ_VISION_MODELS = [
+  'meta-llama/llama-4-scout-17b-16e-instruct',
+  'meta-llama/llama-4-maverick-17b-128e-instruct',
+  'qwen/qwen3.8-27b',
+];
 let groqRoundRobinCursor = 0;
 
 export const formatPoweredBy = (aiRes) => {
@@ -183,7 +187,7 @@ export const formatPoweredBy = (aiRes) => {
 
 // Zero-dependency Groq real-AI backup (sub-1-second Llama 3.3 70B when Google Free Tier hits 503 spikes)
 const generateWithGroq = async (contents, options = {}) => {
-  const apiKey = (process.env.GROQ_API_KEY || '').trim();
+  const apiKey = (process.env.GROQ_API_KEY || '').trim().replace(/^["']|["']$/g, '');
   if (!apiKey || apiKey === 'YOUR_GROQ_API_KEY_HERE') return null;
 
   let hasImage = false;
