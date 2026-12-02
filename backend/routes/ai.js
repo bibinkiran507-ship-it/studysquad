@@ -170,7 +170,7 @@ const invokeModelOnce = async (genAI, modelName, contents, options, timeoutMs) =
 
 // Live-verified Groq models (Nov 2026): 0.4s–2.7s real AI responses across 3 independent RPM pools
 const GROQ_TEXT_MODELS = ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'];
-const GROQ_VISION_MODELS = ['qwen/qwen3.8-27b'];
+const GROQ_VISION_MODELS = ['qwen/qwen3.8-27b', 'meta-llama/llama-4-scout-17b-16e-instruct'];
 let groqRoundRobinCursor = 0;
 
 export const formatPoweredBy = (aiRes) => {
@@ -304,6 +304,7 @@ export const generateWithGemini = async (contents, options = {}) => {
   // Pass 1: Google Gemini Fast Pair (6.5s cap for normal calls / 9.5s for dense sheets when Groq backup is armed)
   const requestedTokens = Number(options?.generationConfig?.maxOutputTokens) || 2048;
   const pass1Timeout = hasGroqKey ? (requestedTokens >= 2500 ? 9500 : 6500) : null;
+  let geminiBadRequest = false;
   for (const entry of fastOrdered) {
     const attemptStart = Date.now();
     try {
@@ -315,7 +316,12 @@ export const generateWithGemini = async (contents, options = {}) => {
         pass1Timeout || entry.timeoutMs
       );
     } catch (err) {
-      if (err?.isBadRequest) return null;
+      if (err?.isBadRequest) {
+        geminiBadRequest = true;
+        // Never skip Groq real-AI backup if Gemini rejects with 400 (e.g. key/region/transient 400)
+        if (hasGroqKey) break;
+        return null;
+      }
       // If Gemini stalled for >=6s and Groq backup is ready, jump straight to Groq instead of stalling another 6.5s
       if (hasGroqKey && Date.now() - attemptStart >= 6000) {
         break;
@@ -323,12 +329,16 @@ export const generateWithGemini = async (contents, options = {}) => {
     }
   }
 
-  // Pass 2: Instant Groq Llama 3.3 70B real-AI backup (answers in ~0.6s-1.5s whenever Google hits 503!)
+  // Pass 2: Instant Groq real-AI backup (answers in ~0.6s-1.5s whenever Google hits 400/429/503!)
   if (hasGroqKey) {
     const groqRes = await generateWithGroq(contents, options);
     if (groqRes && groqRes.text) {
       return groqRes;
     }
+  }
+
+  if (geminiBadRequest) {
+    return null;
   }
 
   // Pass 3: Brief 900ms pause then retry Gemini fast pair
