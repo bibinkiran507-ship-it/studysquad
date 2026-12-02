@@ -124,7 +124,7 @@ export default function Navbar({ onOpenCreateModal, onOpenCalendarModal, onOpenP
             <button
               type="button"
               onClick={() => openAuthModal('login')}
-              className="text-xs font-semibold text-neutral-800 hover:text-black px-3 py-1.5 rounded-full hover:bg-white/40 transition-all cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-neutral-900 bg-white/90 hover:bg-white backdrop-blur-md border border-neutral-300/80 px-3.5 py-1.5 rounded-full shadow-xs hover:shadow-sm transition-all cursor-pointer"
             >
               Sign In
             </button>
