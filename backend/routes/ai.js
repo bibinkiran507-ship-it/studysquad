@@ -111,8 +111,10 @@ const BACKUP_GEMINI_MODELS = [
 // Short 12s cooldown for transient 503/429/timeouts (never ban healthy models for 10 min!), 10 min only for 404
 const NOT_FOUND_COOLDOWN_MS = 10 * 60 * 1000;
 const TRANSIENT_COOLDOWN_MS = 12 * 1000;
+const GEO_BLOCK_COOLDOWN_MS = 5 * 60 * 1000;
 const unhealthyModelUntil = new Map();
 const notFoundModels = new Set();
+let geminiGeoBlockedUntil = 0;
 let roundRobinCursor = 0;
 
 const extractGeminiText = (response) => {
@@ -154,7 +156,10 @@ const invokeModelOnce = async (genAI, modelName, contents, options, timeoutMs) =
   } catch (err) {
     const msg = String(err?.message || '');
     console.warn(`[AI] ${modelName} failed:`, msg.slice(0, 480));
-    if (msg.includes('404') || msg.includes('Not Found')) {
+    if (msg.includes('User location is not supported')) {
+      geminiGeoBlockedUntil = Date.now() + GEO_BLOCK_COOLDOWN_MS;
+      err.isBadRequest = true;
+    } else if (msg.includes('404') || msg.includes('Not Found')) {
       notFoundModels.add(modelName);
       unhealthyModelUntil.set(modelName, Date.now() + NOT_FOUND_COOLDOWN_MS);
     } else if (!msg.includes('400') && !msg.includes('Bad Request')) {
@@ -170,11 +175,7 @@ const invokeModelOnce = async (genAI, modelName, contents, options, timeoutMs) =
 
 // Live-verified Groq models (Nov 2026): 0.4s–2.7s real AI responses across 3 independent RPM pools
 const GROQ_TEXT_MODELS = ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'];
-const GROQ_VISION_MODELS = [
-  'meta-llama/llama-4-scout-17b-16e-instruct',
-  'meta-llama/llama-4-maverick-17b-128e-instruct',
-  'qwen/qwen3.8-27b',
-];
+const GROQ_VISION_MODELS = ['qwen/qwen3.8-27b'];
 let groqRoundRobinCursor = 0;
 
 export const formatPoweredBy = (aiRes) => {
@@ -289,6 +290,12 @@ export const generateWithGemini = async (contents, options = {}) => {
 
   if (!genAI) {
     return hasGroqKey ? await generateWithGroq(contents, options) : null;
+  }
+
+  // If Render's container IP is currently geo-blocked by Google, jump straight to Groq with zero wasted latency!
+  if (hasGroqKey && Date.now() < geminiGeoBlockedUntil) {
+    const fastGroq = await generateWithGroq(contents, options);
+    if (fastGroq && fastGroq.text) return fastGroq;
   }
 
   const activeFast = FAST_GEMINI_MODELS.filter((m) => !notFoundModels.has(m.name));
