@@ -57,7 +57,7 @@ export function renderInlineAcademicText(text, theme = 'cyan') {
   const palette = ACADEMIC_THEME_STYLES[theme] || ACADEMIC_THEME_STYLES.cyan;
   const parts = [];
   const tokenRegex =
-    /(`[^`\n]+`|\$\$[^$\n]+\$\$|\\\((?:(?!\\\))[^\n])+\\\)|\\\[(?:(?!\\\])[^\n])+\\\]|\$\s*(?!\d+(?:\.\d+)?\s+[a-zA-Z])(?:[^$\n]*?(?:\\[a-zA-Z]+|[=^_{}])[^$\n]*?)\s*\$(?!\d)|\$(?!\s)(?:[^$\n]*?[^\s$\\])\$(?!\d)|\*\*\*[^*\n]+\*\*\*|\*\*[^*\n]+\*\*|\*[^*\n]+\*)/g;
+    /(```(?:[a-zA-Z0-9_+#.-]+\\n)?[^`\n]+```|`[^`\n]+`|\$\$[^$\n]+\$\$|\\\((?:(?!\\\))[^\n])+\\\)|\\\[(?:(?!\\\])[^\n])+\\\]|\$\s*(?!\d+(?:\.\d+)?\s+[a-zA-Z])(?:[^$\n]*?(?:\\[a-zA-Z]+|[=^_{}])[^$\n]*?)\s*\$(?!\d)|\$(?!\s)(?:[^$\n]*?[^\s$\\])\$(?!\d)|\*\*\*[^*\n]+\*\*\*|\*\*[^*\n]+\*\*|\*[^*\n]+\*)/g;
 
   let lastIndex = 0;
   let match;
@@ -69,7 +69,21 @@ export function renderInlineAcademicText(text, theme = 'cyan') {
     }
     const token = match[0];
 
-    if (token.startsWith('`') && token.endsWith('`')) {
+    if (token.startsWith('```') && token.endsWith('```') && token.length > 6) {
+      const codeInner = token
+        .slice(3, -3)
+        .replace(/^[a-zA-Z0-9_+#.-]+\\n/, '')
+        .replace(/\\n/g, '\n')
+        .trim();
+      parts.push(
+        <pre
+          key={key++}
+          className={`mt-1.5 p-2 rounded-lg font-mono text-[11px] border whitespace-pre-wrap break-words ${palette.code}`}
+        >
+          <code>{codeInner}</code>
+        </pre>
+      );
+    } else if (token.startsWith('`') && token.endsWith('`')) {
       const codeInner = token.slice(1, -1);
       // If AI accidentally wrapped a LaTeX math formula inside backticks, typeset it cleanly with KaTeX
       if (/\\(?:frac|dfrac|tfrac|sum|prod|int|sqrt|bar|hat|sigma|mu|alpha|beta|theta|lambda|pi|omega|cdot|times|cap|cup|mid|text|left|right|displaystyle)\b/.test(codeInner)) {

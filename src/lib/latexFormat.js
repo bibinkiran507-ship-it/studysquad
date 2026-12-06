@@ -18,6 +18,9 @@ export function renderKatexToHtml(raw, { displayMode = false } = {}) {
     expr = expr.slice(1, -1).trim();
   }
 
+  // Escape unescaped # and % which cause KaTeX parse errors (e.g. \text{#decode}, 95%)
+  expr = expr.replace(/(?<!\\)#/g, '\\#').replace(/(?<!\\)%/g, '\\%');
+
   // Use full-height display fractions/sums/roots even inside tables & inline formulas (ChatGPT-style clarity)
   if (
     !displayMode &&
@@ -28,14 +31,16 @@ export function renderKatexToHtml(raw, { displayMode = false } = {}) {
   }
 
   try {
-    return katex.renderToString(expr, {
+    const html = katex.renderToString(expr, {
       displayMode,
-      throwOnError: false,
+      throwOnError: true,
       strict: false,
       trust: false,
       output: 'html',
     });
+    return html;
   } catch {
+    // Graceful clean fallback instead of ugly red KaTeX error text
     return formatLatexToReadable(expr)
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')

@@ -94,7 +94,10 @@ const RichMarkdown = memo(function RichMarkdown({ content, theme = 'cyan', class
     const palette = ACADEMIC_THEME_STYLES[theme] || ACADEMIC_THEME_STYLES.cyan;
     const text = String(content);
 
-    const blockRegex = /```([a-zA-Z0-9_+#.-]*)\r?\n([\s\S]*?)```|\$\$([\s\S]*?)\$\$|\\\[([\s\S]*?)\\\]/g;
+    // Only split out standalone fenced code blocks & standalone $$...$$ / \[...\] display math
+    // (never slice $$...$$ embedded inside a | Markdown | table | row!)
+    const blockRegex =
+      /```([a-zA-Z0-9_+#.-]*)\r?\n([\s\S]*?)```|^[ \t]*\$\$([\s\S]*?)\$\$[ \t]*$|^[ \t]*\\\[([\s\S]*?)\\\][ \t]*$/gm;
     const segments = [];
     let lastIdx = 0;
     let match;
@@ -309,7 +312,7 @@ const RichMarkdown = memo(function RichMarkdown({ content, theme = 'cyan', class
 
         nodes.push(
           <p key={`p-${i}`} className="text-neutral-200">
-            {renderInlineAcademicText(trimmed, theme)}
+            {renderTableCell(trimmed, theme)}
           </p>
         );
       }
