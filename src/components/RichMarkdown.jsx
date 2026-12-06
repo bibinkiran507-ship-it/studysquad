@@ -1,6 +1,6 @@
 import React, { useState, useMemo, memo } from 'react';
 import { Check, Copy, Square, CheckSquare } from 'lucide-react';
-import { formatLatexToReadable } from '../lib/latexFormat';
+import { renderKatexToHtml } from '../lib/latexFormat';
 import { ACADEMIC_THEME_STYLES, renderInlineAcademicText } from '../lib/inlineAcademic';
 
 function CodeBlock({ lang, code }) {
@@ -129,10 +129,9 @@ const RichMarkdown = memo(function RichMarkdown({ content, theme = 'cyan', class
         return (
           <div
             key={segIdx}
-            className={`my-2 px-4 py-2.5 rounded-xl border font-mono text-xs sm:text-sm text-center overflow-x-auto ${palette.blockMath}`}
-          >
-            {formatLatexToReadable(seg.math)}
-          </div>
+            className={`studysquad-math-block my-2.5 px-4 py-3 rounded-xl border text-center overflow-x-auto text-white ${palette.blockMath}`}
+            dangerouslySetInnerHTML={{ __html: renderKatexToHtml(seg.math, { displayMode: true }) }}
+          />
         );
       }
 
@@ -184,7 +183,7 @@ const RichMarkdown = memo(function RichMarkdown({ content, theme = 'cyan', class
                       className="border-b border-white/5 last:border-b-0 odd:bg-white/[0.02]"
                     >
                       {headers.map((_, cIdx) => (
-                        <td key={cIdx} className="px-3 py-2 text-neutral-200 align-top">
+                        <td key={cIdx} className="px-3.5 py-2.5 text-neutral-100 align-middle leading-relaxed">
                           {renderTableCell(row[cIdx] || '', theme)}
                         </td>
                       ))}

@@ -826,7 +826,7 @@ ${safeNotes ? `Relevant notes from squad session (only reference if relevant to 
 
 Guidelines for your response:
 1. **Answer ANYTHING the student asks directly and accurately**: Whether it is coding/DSA with runnable examples, a movie question, a math derivation, general knowledge, or casual conversation, give a real, complete, helpful answer immediately — never deflect or give generic study tips.
-2. **Natural, clear, high-caliber tone**: Be conversational, helpful, and direct. Use bolding for key terms, clean step-by-step explanations, syntax-highlighted code blocks for programming questions, and clean readable Unicode math (O(n log n), n², ≤, ≥, →, ∞, √n) instead of raw LaTeX backslashes where practical.
+2. **Natural, clear, high-caliber tone**: Be conversational, helpful, and direct. Use bolding for key terms, clean step-by-step explanations, syntax-highlighted code blocks for programming questions, and clean textbook LaTeX math wrapped in $...$ (inline) or $$...$$ (display equations) for formulas, fractions (\\frac{a}{b}), roots (\\sqrt{x}), and summations so they render as crisp textbook equations!
 3. **Visual & Screenshot Analysis**: If an image or screenshot is attached, carefully inspect its visual content (equations, code, diagrams, problem text, slides, or questions) and solve/explain it step-by-step.`;
     }
 
@@ -1250,10 +1250,10 @@ Format cleanly in Markdown with bold headers, bullet points, and clear code/math
 ### 🏆 5. Archetype Question Checklist & Solution Blueprints
 
 IMPORTANT FORMATTING RULE:
-- Write ALL math, formulas, and complexity expressions in clean, human-readable plain Unicode (such as O(1), O(n), O(log n), O(n²), 2×, ≤, ≥, →, ⇒, ∞, √n) instead of raw LaTeX. NEVER write \\frac, \\sum, \\prod, \\displaystyle, \\left, \\right, \\bigl, \\bigr, \\!, \\text{...}, $...$, \\(...\\), or \\[...\\] wrappers.
-- NEVER write raw HTML tags like <br> inside tables or bullets. Use clean short sentences or commas instead.
-- For every formula or symbol (like Q, K, V, L, d_model, N, k), briefly explain what each variable means in simple, everyday student English right beside it so ANY student revising before an exam understands it in 3 seconds without guessing!
-- Make it dense, rigorous, practical, and easy to scan on exam day.`;
+- Format ALL math equations, fractions, square roots, summations, and Big-O expressions in clean standard LaTeX wrapped in $...$ (inline, including inside tables) or $$...$$ (centered block equations) — e.g. $\\bar{x} = \\frac{\\sum x_i}{n}$, $\\sigma = \\sqrt{\\sigma^2}$, $P(A \\mid B) = \\frac{P(A \\cap B)}{P(B)}$, $\\text{Attn}(Q,K,V) = \\text{softmax}\\left(\\frac{QK^T}{\\sqrt{d_k}}\\right)V$, $O(n \\log n)$ — so our textbook math renderer displays crisp vertical stacked fractions and clean math typography!
+- NEVER wrap LaTeX formulas inside backticks (\`...\`). NEVER write raw HTML tags like <br> inside tables. Use \\mid instead of raw | inside table math cells.
+- Right beside or below every formula, briefly explain what each symbol means in plain, everyday student English so ANY student revising before an exam understands it in 3 seconds!
+- Keep tables crisp (2–3 concise columns max) so they read cleanly on both mobile phones and laptops.`;
 
     const geminiResult = await generateWithGemini(prompt, {
       generationConfig: { maxOutputTokens: 3000 },

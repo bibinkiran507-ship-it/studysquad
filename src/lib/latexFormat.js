@@ -1,4 +1,47 @@
-// Pure LaTeX-to-readable-Unicode math formatter (zero external dependencies)
+import katex from 'katex';
+
+// Pure LaTeX-to-readable-Unicode fallback + Real KaTeX textbook renderer
+
+export function renderKatexToHtml(raw, { displayMode = false } = {}) {
+  if (!raw) return '';
+  let expr = String(raw).trim();
+  // Normalize accidental double-escaped LaTeX commands from JSON responses (\\frac -> \frac)
+  expr = expr.replace(/\\\\(?=[a-zA-Z])/g, '\\');
+  // Strip stray outer delimiters if passed directly
+  if (
+    (expr.startsWith('$$') && expr.endsWith('$$')) ||
+    (expr.startsWith('\\(') && expr.endsWith('\\)')) ||
+    (expr.startsWith('\\[') && expr.endsWith('\\]'))
+  ) {
+    expr = expr.slice(2, -2).trim();
+  } else if (expr.startsWith('$') && expr.endsWith('$') && expr.length > 2) {
+    expr = expr.slice(1, -1).trim();
+  }
+
+  // Use full-height display fractions/sums/roots even inside tables & inline formulas (ChatGPT-style clarity)
+  if (
+    !displayMode &&
+    !/\\(?:displaystyle|textstyle|scriptstyle)\b/.test(expr) &&
+    /\\(?:frac|dfrac|sum|prod|int|sqrt)\b/.test(expr)
+  ) {
+    expr = `\\displaystyle ${expr}`;
+  }
+
+  try {
+    return katex.renderToString(expr, {
+      displayMode,
+      throwOnError: false,
+      strict: false,
+      trust: false,
+      output: 'html',
+    });
+  } catch {
+    return formatLatexToReadable(expr)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+}
 
 function readBraceGroup(str, startIdx) {
   if (str[startIdx] !== '{') return null;

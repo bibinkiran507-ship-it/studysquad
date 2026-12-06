@@ -1,5 +1,6 @@
 import React from 'react';
-import { formatLatexToReadable } from './latexFormat';
+import 'katex/dist/katex.min.css';
+import { renderKatexToHtml } from './latexFormat';
 
 export const ACADEMIC_THEME_STYLES = {
   cyan: {
@@ -69,14 +70,26 @@ export function renderInlineAcademicText(text, theme = 'cyan') {
     const token = match[0];
 
     if (token.startsWith('`') && token.endsWith('`')) {
-      parts.push(
-        <code
-          key={key++}
-          className={`px-1.5 py-0.5 rounded-md font-mono text-[11px] sm:text-xs border ${palette.code}`}
-        >
-          {token.slice(1, -1)}
-        </code>
-      );
+      const codeInner = token.slice(1, -1);
+      // If AI accidentally wrapped a LaTeX math formula inside backticks, typeset it cleanly with KaTeX
+      if (/\\(?:frac|dfrac|tfrac|sum|prod|int|sqrt|bar|hat|sigma|mu|alpha|beta|theta|lambda|pi|omega|cdot|times|cap|cup|mid|text|left|right|displaystyle)\b/.test(codeInner)) {
+        parts.push(
+          <span
+            key={key++}
+            className="studysquad-math inline-block align-middle mx-0.5 text-white"
+            dangerouslySetInnerHTML={{ __html: renderKatexToHtml(codeInner, { displayMode: false }) }}
+          />
+        );
+      } else {
+        parts.push(
+          <code
+            key={key++}
+            className={`px-1.5 py-0.5 rounded-md font-mono text-[11px] sm:text-xs border ${palette.code}`}
+          >
+            {codeInner}
+          </code>
+        );
+      }
     } else if (
       (token.startsWith('$$') && token.endsWith('$$')) ||
       (token.startsWith('\\(') && token.endsWith('\\)')) ||
@@ -91,14 +104,14 @@ export function renderInlineAcademicText(text, theme = 'cyan') {
       if (/^\d[\d,.]*$/.test(innerRaw.trim())) {
         parts.push(token);
       } else {
-        const readable = formatLatexToReadable(innerRaw);
+        const isBlockToken = token.startsWith('$$') || token.startsWith('\\[');
+        const katexHtml = renderKatexToHtml(innerRaw, { displayMode: isBlockToken });
         parts.push(
           <span
             key={key++}
-            className={`inline-block px-1.5 py-0.5 mx-0.5 rounded-md font-mono text-[11px] sm:text-xs font-medium border align-baseline ${palette.math}`}
-          >
-            {readable}
-          </span>
+            className="studysquad-math inline-block align-middle mx-0.5 text-white"
+            dangerouslySetInnerHTML={{ __html: katexHtml }}
+          />
         );
       }
     } else if (token.startsWith('***') && token.endsWith('***')) {

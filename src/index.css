@@ -102,3 +102,21 @@ html, body {
   transform: rotateY(180deg);
 }
 
+/* Textbook-Grade KaTeX Math Rendering (ChatGPT / Claude Style) */
+.studysquad-math .katex {
+  font-size: 1.08em;
+  color: #f8fafc;
+  line-height: 1.45;
+}
+.studysquad-math-block .katex-display {
+  margin: 0.25rem 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.15rem 0;
+}
+.studysquad-math-block .katex {
+  font-size: 1.18em;
+  color: #ffffff;
+}
+
+
