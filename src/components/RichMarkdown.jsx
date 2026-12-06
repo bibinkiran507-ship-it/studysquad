@@ -33,12 +33,49 @@ function CodeBlock({ lang, code }) {
 }
 
 function parseTableRow(line) {
-  return line
-    .trim()
-    .replace(/^\|/, '')
-    .replace(/\|$/, '')
-    .split(/(?<!\\)\|/)
-    .map((cell) => cell.trim());
+  const trimmed = line.trim().replace(/^\|/, '').replace(/\|$/, '');
+  const cells = [];
+  let current = '';
+  let parenDepth = 0;
+  let inBacktick = false;
+  let inMath = false;
+
+  for (let i = 0; i < trimmed.length; i++) {
+    const ch = trimmed[i];
+    const prev = i > 0 ? trimmed[i - 1] : '';
+
+    if (ch === '`' && prev !== '\\') {
+      inBacktick = !inBacktick;
+    } else if (ch === '$' && prev !== '\\' && !inBacktick) {
+      inMath = !inMath;
+    } else if (!inBacktick) {
+      if (ch === '(' || ch === '[' || ch === '{') parenDepth++;
+      else if ((ch === ')' || ch === ']' || ch === '}') && parenDepth > 0) parenDepth--;
+    }
+
+    // Only split column on top-level unescaped '|' (never inside p(a | b), `code`, or $math$)
+    if (ch === '|' && prev !== '\\' && parenDepth === 0 && !inBacktick && !inMath) {
+      cells.push(current.trim());
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  cells.push(current.trim());
+  return cells;
+}
+
+function renderTableCell(cellText, theme) {
+  const parts = String(cellText || '').split(/<br\s*\/?>/gi);
+  if (parts.length === 1) {
+    return renderInlineAcademicText(parts[0], theme);
+  }
+  return parts.map((part, idx) => (
+    <React.Fragment key={idx}>
+      {idx > 0 && <br />}
+      {renderInlineAcademicText(part.trim(), theme)}
+    </React.Fragment>
+  ));
 }
 
 function isTableDivider(line) {
@@ -148,7 +185,7 @@ const RichMarkdown = memo(function RichMarkdown({ content, theme = 'cyan', class
                     >
                       {headers.map((_, cIdx) => (
                         <td key={cIdx} className="px-3 py-2 text-neutral-200 align-top">
-                          {renderInlineAcademicText(row[cIdx] || '', theme)}
+                          {renderTableCell(row[cIdx] || '', theme)}
                         </td>
                       ))}
                     </tr>
