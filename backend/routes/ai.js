@@ -1249,7 +1249,7 @@ Format cleanly in Markdown with bold headers, bullet points, and clear code/math
 ### ⚠️ 4. Top 5 Deadly Exam Traps & Examiner Gotchas
 ### 🏆 5. Archetype Question Checklist & Solution Blueprints
 
-IMPORTANT FORMATTING RULE: Write math and complexity expressions in clean, human-readable Unicode (such as O(1), O(n), O(log n), O(n²), O(V + E), 2×, ≤, ≥, →, ⇒, ∞, √n) instead of raw LaTeX backslash commands (never write \\frac, \\lim, \\implies, \\times, or $...$ wrappers). Make it dense, rigorous, practical, and easy to scan on exam day.`;
+IMPORTANT FORMATTING RULE: Write ALL math, formulas, and complexity expressions in clean, human-readable plain Unicode (such as O(1), O(n), O(log n), O(n²), O(L²·d_model), exp(-(1/N) ∑ log p(xᵢ)), 2×, ≤, ≥, →, ⇒, ∞, √n) instead of raw LaTeX. NEVER write \\frac, \\sum, \\prod, \\displaystyle, \\left, \\right, \\bigl, \\bigr, \\!, \\text{...}, $...$, \\(...\\), or \\[...\\] wrappers. Make it dense, rigorous, practical, and instantly readable on exam day.`;
 
     const geminiResult = await generateWithGemini(prompt, {
       generationConfig: { maxOutputTokens: 3000 },

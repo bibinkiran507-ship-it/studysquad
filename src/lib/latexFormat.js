@@ -34,12 +34,17 @@ const LATEX_SYMBOLS = {
   '\\ne': '≠',
   '\\neq': '≠',
   '\\approx': '≈',
+  '\\simeq': '≃',
+  '\\cong': '≅',
   '\\equiv': '≡',
   '\\sim': '~',
   '\\propto': '∝',
+  '\\ll': '≪',
+  '\\gg': '≫',
   // Arithmetic & operators
   '\\times': '×',
   '\\cdot': '·',
+  '\\cdots': '⋯',
   '\\pm': '±',
   '\\mp': '∓',
   '\\div': '÷',
@@ -50,6 +55,13 @@ const LATEX_SYMBOLS = {
   '\\prod': '∏',
   '\\int': '∫',
   '\\oint': '∮',
+  '\\ell': 'ℓ',
+  '\\top': 'ᵀ',
+  '\\perp': '⊥',
+  '\\circ': '∘',
+  '\\bullet': '•',
+  '\\star': '⋆',
+  '\\ast': '*',
   // Set theory & quantifiers
   '\\in': '∈',
   '\\notin': '∉',
@@ -67,6 +79,7 @@ const LATEX_SYMBOLS = {
   '\\lor': '∨',
   '\\neg': '¬',
   '\\oplus': '⊕',
+  '\\otimes': '⊗',
   // Floor / ceiling / brackets
   '\\lfloor': '⌊',
   '\\rfloor': '⌋',
@@ -74,9 +87,17 @@ const LATEX_SYMBOLS = {
   '\\rceil': '⌉',
   '\\langle': '⟨',
   '\\rangle': '⟩',
+  '\\lvert': '|',
+  '\\rvert': '|',
+  '\\vert': '|',
+  '\\mid': '|',
+  '\\lVert': '‖',
+  '\\rVert': '‖',
+  '\\Vert': '‖',
   '\\dots': '…',
   '\\ldots': '…',
-  '\\cdots': '⋯',
+  '\\vdots': '⋮',
+  '\\ddots': '⋱',
   // Greek letters
   '\\alpha': 'α',
   '\\beta': 'β',
@@ -90,6 +111,7 @@ const LATEX_SYMBOLS = {
   '\\eta': 'η',
   '\\theta': 'θ',
   '\\Theta': 'Θ',
+  '\\kappa': 'κ',
   '\\lambda': 'λ',
   '\\Lambda': 'Λ',
   '\\mu': 'μ',
@@ -123,6 +145,9 @@ const LATEX_SYMBOLS = {
   '\\cot': 'cot',
   '\\min': 'min',
   '\\max': 'max',
+  '\\argmin': 'argmin',
+  '\\argmax': 'argmax',
+  '\\softmax': 'softmax',
   '\\det': 'det',
   '\\gcd': 'gcd',
   '\\mod': 'mod',
@@ -130,6 +155,7 @@ const LATEX_SYMBOLS = {
   '\\pmod': 'mod',
   '\\deg': 'deg',
   '\\arg': 'arg',
+  '\\Pr': 'Pr',
 };
 
 const SUPERSCRIPT_MAP = {
@@ -197,24 +223,51 @@ function toUnicodeScript(str, map) {
   return out;
 }
 
+function readScriptArg(str, startIdx) {
+  let cursor = startIdx;
+  while (str[cursor] === ' ') cursor++;
+  if (cursor >= str.length) return null;
+  if (str[cursor] === '{') {
+    return readBraceGroup(str, cursor);
+  }
+  if (str[cursor] === '\\') {
+    const cmdMatch = str.slice(cursor).match(/^\\[a-zA-Z]+/);
+    if (cmdMatch) {
+      return { content: cmdMatch[0], nextIndex: cursor + cmdMatch[0].length };
+    }
+  }
+  return { content: str[cursor], nextIndex: cursor + 1 };
+}
+
 export function formatLatexToReadable(raw) {
   if (!raw) return '';
   let s = String(raw).trim();
 
   // Normalize accidental double-escaped LaTeX commands from JSON responses (\\frac -> \frac)
   s = s.replace(/\\\\(?=[a-zA-Z])/g, '\\');
-  // Remove \left and \right sizing directives
-  s = s.replace(/\\(?:left|right|big|Big|bigg|Bigg)\b/g, '');
-  // Convert spacing commands (\, \; \: \! \quad \qquad \ ) to space
-  s = s.replace(/\\(?:qquad|quad|,|;|:|!|\s)/g, ' ');
+  // Convert norm delimiter \| before general escape handling
+  s = s.replace(/\\\|/g, '‖');
+  // Remove display style, sizing, and layout directives that carry no mathematical meaning
+  s = s.replace(
+    /\\(?:displaystyle|textstyle|scriptstyle|scriptscriptstyle|limits|nolimits|left|right|middle|bigl|bigr|bigm|big|Bigl|Bigr|Bigm|Big|biggl|biggr|biggm|bigg|Biggl|Biggr|Biggm|Bigg|strut|mathstrut)\b/g,
+    ''
+  );
+  // Remove \hspace{...}, \vspace{...}, \phantom{...} commands with brace arguments
+  s = s.replace(/\\(?:hspace|vspace|phantom|vphantom|hphantom)\s*\{[^{}]*\}/g, ' ');
+  // Remove negative thin space \! completely (keeps exp\!\left( -> exp()
+  s = s.replace(/\\!/g, '');
+  // Convert positive spacing commands (\, \; \: \quad \qquad \enspace \thinspace \ ) to space
+  s = s.replace(/\\(?:qquad|quad|enspace|thinspace|medspace|thickspace|,|;|:|\s)/g, ' ');
+  // Normalize \dfrac and \tfrac to \frac
+  s = s.replace(/\\[dt]frac\b/g, '\\frac');
   // Escaped literal braces/percents/underscores
   s = s.replace(/\\([{}%&$#_])/g, '$1');
 
   // Unwrap wrapper commands like \text{...}, \mathrm{...}, \mathbf{...}, \mathbb{...}, \mathcal{...}
   const unwrapCmd =
-    /\\(?:text|textrm|textbf|textit|mathrm|mathbf|mathit|mathbb|mathcal|mathsf|mathtt|operatorname|hat|bar|vec|tilde|overline|underline)\s*\{/g;
+    /\\(?:text|textrm|textbf|textit|texttt|mbox|hbox|emph|mathrm|mathbf|mathit|mathbb|mathcal|mathsf|mathtt|boldsymbol|bm|operatorname|boxed|hat|bar|vec|tilde|overline|underline)\s*\{/g;
   let guard = 0;
-  while (unwrapCmd.test(s) && guard < 20) {
+  while (unwrapCmd.test(s) && guard < 30) {
     guard++;
     unwrapCmd.lastIndex = 0;
     const m = unwrapCmd.exec(s);
@@ -223,6 +276,48 @@ export function formatLatexToReadable(raw) {
     const grp = readBraceGroup(s, braceStart);
     if (!grp) break;
     s = s.slice(0, m.index) + grp.content + s.slice(grp.nextIndex);
+  }
+
+  // Format big operators with bounds: \sum_{i=1}^{N} -> ∑(i=1→N), \prod_{n=1}^{N} -> ∏(n=1→N)
+  const bigOpRegex = /\\(sum|prod|int)(?![a-zA-Z])/;
+  guard = 0;
+  while (bigOpRegex.test(s) && guard < 15) {
+    guard++;
+    const m = bigOpRegex.exec(s);
+    if (!m) break;
+    const opSym = m[1] === 'sum' ? '∑' : m[1] === 'prod' ? '∏' : '∫';
+    let cursor = m.index + m[0].length;
+    let lower = null;
+    let upper = null;
+
+    for (let pass = 0; pass < 2; pass++) {
+      let probe = cursor;
+      while (s[probe] === ' ') probe++;
+      if (s[probe] === '_' && lower === null) {
+        const arg = readScriptArg(s, probe + 1);
+        if (!arg) break;
+        lower = formatLatexToReadable(arg.content);
+        cursor = arg.nextIndex;
+      } else if (s[probe] === '^' && upper === null) {
+        const arg = readScriptArg(s, probe + 1);
+        if (!arg) break;
+        upper = formatLatexToReadable(arg.content);
+        cursor = arg.nextIndex;
+      } else {
+        break;
+      }
+    }
+
+    let formattedOp = opSym;
+    if (lower && upper) {
+      formattedOp = `${opSym}(${lower}→${upper}) `;
+    } else if (lower) {
+      formattedOp = `${opSym}(${lower}) `;
+    } else if (upper) {
+      formattedOp = `${opSym}(→${upper}) `;
+    }
+    const leadSpace = m.index > 0 && !/[\s(+-]/.test(s[m.index - 1]) ? ' ' : '';
+    s = s.slice(0, m.index) + leadSpace + formattedOp + s.slice(cursor);
   }
 
   // Convert \frac{a}{b} -> a/b or (a)/(b)
@@ -248,7 +343,10 @@ export function formatLatexToReadable(raw) {
       /[+\-\s]/.test(dClean) && !(dClean.startsWith('(') && dClean.endsWith(')'))
         ? `(${dClean})`
         : dClean;
-    s = s.slice(0, idx) + `${nWrapped}/${dWrapped}` + s.slice(den.nextIndex);
+    const nextChar = s[den.nextIndex] || '';
+    const needsFracParens = /[a-zA-Z∑∏∫\\]/.test(nextChar);
+    const fracStr = needsFracParens ? `(${nWrapped}/${dWrapped}) ` : `${nWrapped}/${dWrapped}`;
+    s = s.slice(0, idx) + fracStr + s.slice(den.nextIndex);
   }
 
   // Convert \binom{n}{k} -> C(n, k)
@@ -334,9 +432,11 @@ export function formatLatexToReadable(raw) {
       const grp = readBraceGroup(s, idx + 1);
       if (!grp) break;
       const inner = formatLatexToReadable(grp.content);
-      const uni = toUnicodeScript(inner, SUBSCRIPT_MAP);
-      const rep = uni || `(${inner})`;
-      s = s.slice(0, idx) + (uni ? rep : ` ${rep}`) + s.slice(grp.nextIndex);
+      const uni = inner.length <= 2 ? toUnicodeScript(inner, SUBSCRIPT_MAP) : null;
+      const nextChar = s[grp.nextIndex] || '';
+      const trailSpace = !uni && /^[a-zA-Z0-9]+$/.test(inner) && /[a-zA-Z]/.test(nextChar) ? ' ' : '';
+      const rep = uni || (/^[a-zA-Z0-9]+$/.test(inner) ? `\uE001${inner}${trailSpace}` : `\uE001(${inner})`);
+      s = s.slice(0, idx) + rep + s.slice(grp.nextIndex);
     } else {
       const ch = s[idx + 1];
       const uni = SUBSCRIPT_MAP[ch];
@@ -345,5 +445,10 @@ export function formatLatexToReadable(raw) {
   }
   s = s.replace(/\uE001/g, '_');
 
-  return s.replace(/[{}]/g, '').replace(/\s{2,}/g, ' ').trim();
+  return s
+    .replace(/[{}]/g, '')
+    .replace(/\(\s+/g, '(')
+    .replace(/\s+\)/g, ')')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
 }

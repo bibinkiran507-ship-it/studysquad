@@ -56,7 +56,7 @@ export function renderInlineAcademicText(text, theme = 'cyan') {
   const palette = ACADEMIC_THEME_STYLES[theme] || ACADEMIC_THEME_STYLES.cyan;
   const parts = [];
   const tokenRegex =
-    /(`[^`\n]+`|\$\$[^$\n]+\$\$|\\\([^)\n]+\\\)|\$(?!\s)(?:[^$\n]*?[^\s$\\])\$(?!\d)|\*\*\*[^*\n]+\*\*\*|\*\*[^*\n]+\*\*|\*[^*\n]+\*)/g;
+    /(`[^`\n]+`|\$\$[^$\n]+\$\$|\\\((?:(?!\\\))[^\n])+\\\)|\\\[(?:(?!\\\])[^\n])+\\\]|\$(?!\s)(?:[^$\n]*?[^\s$\\])\$(?!\d)|\*\*\*[^*\n]+\*\*\*|\*\*[^*\n]+\*\*|\*[^*\n]+\*)/g;
 
   let lastIndex = 0;
   let match;
@@ -80,13 +80,13 @@ export function renderInlineAcademicText(text, theme = 'cyan') {
     } else if (
       (token.startsWith('$$') && token.endsWith('$$')) ||
       (token.startsWith('\\(') && token.endsWith('\\)')) ||
+      (token.startsWith('\\[') && token.endsWith('\\]')) ||
       (token.startsWith('$') && token.endsWith('$'))
     ) {
-      const innerRaw = token.startsWith('$$')
-        ? token.slice(2, -2)
-        : token.startsWith('\\(')
-        ? token.slice(2, -2)
-        : token.slice(1, -1);
+      const innerRaw =
+        token.startsWith('$$') || token.startsWith('\\(') || token.startsWith('\\[')
+          ? token.slice(2, -2)
+          : token.slice(1, -1);
 
       if (/^\d[\d,.]*$/.test(innerRaw.trim())) {
         parts.push(token);
