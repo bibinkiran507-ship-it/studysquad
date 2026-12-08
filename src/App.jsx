@@ -209,7 +209,7 @@ function AppInner() {
             const matchedIds = new Set(res.data.matches.map((m) => m.id));
             const otherSquads = squads.filter((s) => !matchedIds.has(s.id));
             setSquads([...res.data.matches, ...otherSquads]);
-            setAiPoweredBy(res.data.poweredBy || 'Gemini AI');
+            setAiPoweredBy('StudySquad AI');
             setSelectedFilter('All');
           }
         } catch (err) {

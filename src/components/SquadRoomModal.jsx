@@ -650,7 +650,7 @@ export default function SquadRoomModal({
         .map((g) => (typeof g === 'string' ? g : g?.goal || g?.text || ''))
         .filter(Boolean);
       setSuggestedGoals(normalizedGoals);
-      setAiPoweredBy(res.data.poweredBy || 'Gemini AI');
+      setAiPoweredBy('StudySquad AI');
     } catch (err) {
       console.error('Error suggesting goals:', err);
       setAiCopilotResult({
@@ -704,7 +704,7 @@ export default function SquadRoomModal({
       setAiCopilotResult({
         title: mode === 'summarize-notes' ? '📝 Squad Notes Key Takeaways' : '📅 60-Minute Study Session Agenda',
         text: res.data.response,
-        poweredBy: res.data.poweredBy,
+        poweredBy: 'StudySquad AI',
       });
     } catch (err) {
       if (err.response?.status === 403) {

@@ -156,7 +156,7 @@ function PdfSlideCard({ res, user, squad, onDelete, onChatWithDoc }) {
             type="button"
             onClick={() => onChatWithDoc && onChatWithDoc(res)}
             className="px-2.5 py-1 rounded-lg bg-gradient-to-r from-violet-500/25 to-fuchsia-500/25 hover:from-violet-500/40 hover:to-fuchsia-500/40 text-violet-300 border border-violet-500/40 text-[11px] font-bold inline-flex items-center gap-1 transition-all cursor-pointer shadow-sm"
-            title="Chat with this PDF/Lecture file using Gemini AI"
+            title="Chat with this PDF/Lecture file using StudySquad AI"
           >
             <Sparkles className="w-3 h-3 text-violet-400" />
             <span>Chat AI</span>
@@ -422,7 +422,7 @@ function DocumentAiModal({ doc, squad, user, onClose, onOpenProModal, openAuthMo
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
-      content: `👋 Hi! I'm your **StudySquad Document AI Assistant** powered by Google Gemini.\n\nI'm ready to analyze and answer questions about **"${doc.title}"**. What would you like to explore?`
+      content: `👋 Hi! I'm your **StudySquad Document AI Assistant**.\n\nI'm ready to analyze and answer questions about **"${doc.title}"**. What would you like to explore?`
     }
   ]);
   const [inputQuery, setInputQuery] = useState('');
@@ -462,7 +462,7 @@ function DocumentAiModal({ doc, squad, user, onClose, onOpenProModal, openAuthMo
         {
           role: 'assistant',
           content: res.data.answer || 'Document analysis completed.',
-          poweredBy: res.data.poweredBy
+          poweredBy: 'StudySquad AI'
         }
       ]);
     } catch (err) {
@@ -508,7 +508,7 @@ function DocumentAiModal({ doc, squad, user, onClose, onOpenProModal, openAuthMo
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span className="text-[10px] font-bold text-violet-400 uppercase tracking-wider">
-                  Document AI • Gemini
+                  Document AI • StudySquad
                 </span>
                 <span className="text-[10px] px-2 py-0.2 rounded-full bg-white/10 text-neutral-300">
                   {doc.category || 'Document'}
@@ -591,7 +591,7 @@ function DocumentAiModal({ doc, squad, user, onClose, onOpenProModal, openAuthMo
           {isLoading && (
             <div className="flex items-center gap-2 p-3 rounded-2xl bg-white/5 border border-violet-500/20 text-violet-300 w-fit animate-pulse">
               <Loader2 className="w-4 h-4 animate-spin text-violet-400" />
-              <span>Analyzing document with Gemini AI...</span>
+              <span>Analyzing document with StudySquad AI...</span>
             </div>
           )}
           <div ref={chatBottomRef} />

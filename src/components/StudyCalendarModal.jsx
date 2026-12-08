@@ -1069,7 +1069,7 @@ export default function StudyCalendarModal({
                     <div className="py-16 text-center space-y-3">
                       <div className="w-8 h-8 rounded-full border-2 border-violet-500/30 border-t-violet-400 animate-spin mx-auto" />
                       <p className="text-xs text-violet-300 font-semibold">
-                        Gemini is synthesizing high-yield study milestones for {aiPlanModal.event?.title}...
+                        StudySquad AI is synthesizing high-yield study milestones for {aiPlanModal.event?.title}...
                       </p>
                     </div>
                   ) : (
@@ -1079,7 +1079,7 @@ export default function StudyCalendarModal({
 
                 {!aiPlanModal.loading && (
                   <div className="px-6 py-3 border-t border-white/10 bg-white/[0.02] flex items-center justify-between">
-                    <span className="text-xs text-violet-400">Powered by Google Gemini</span>
+                    <span className="text-xs text-violet-400">Powered by StudySquad AI</span>
                     <button
                       type="button"
                       onClick={handleCopyPlan}

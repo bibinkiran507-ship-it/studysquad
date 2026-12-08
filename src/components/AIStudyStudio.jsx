@@ -110,9 +110,9 @@ const AIStudyStudio = memo(function AIStudyStudio({ squad, user, socket, openAut
     {
       id: 'init-1',
       sender: 'ai',
-      text: `👋 **Hi! I'm your StudySquad AI Tutor powered by Google Gemini.**\n\nAsk me anything! I can break down tricky formulas, explain complex concepts with real-world analogies, solve homework equations step-by-step, generate exam practice questions, or debug code.\n\nType your question below or click one of the quick prompts to get started!`,
+      text: `👋 **Hi! I'm your StudySquad AI Tutor.**\n\nAsk me anything! I can break down tricky formulas, explain complex concepts with real-world analogies, solve homework equations step-by-step, generate exam practice questions, or debug code.\n\nType your question below or click one of the quick prompts to get started!`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      poweredBy: 'Google Gemini',
+      poweredBy: 'StudySquad AI',
     },
   ]);
   const [chatInput, setChatInput] = useState('');
@@ -197,7 +197,7 @@ const AIStudyStudio = memo(function AIStudyStudio({ squad, user, socket, openAut
           setCurrentIndex(0);
           setMasteredIds(new Set());
           setReviewIds(new Set());
-          setPoweredBy(res.data.poweredBy || 'Gemini AI');
+          setPoweredBy('StudySquad AI');
         } else {
           throw new Error('Empty flashcard response');
         }
@@ -220,7 +220,7 @@ const AIStudyStudio = memo(function AIStudyStudio({ squad, user, socket, openAut
           setCurrentQuizIndex(0);
           setSelectedAnswers({});
           setIsQuizFinished(false);
-          setPoweredBy(res.data.poweredBy || 'Gemini AI');
+          setPoweredBy('StudySquad AI');
         } else {
           throw new Error('Empty quiz response');
         }
@@ -634,7 +634,7 @@ const AIStudyStudio = memo(function AIStudyStudio({ squad, user, socket, openAut
         sender: 'ai',
         text: res.data?.response || "I'm here! What specific question or concept can I help you work through?",
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        poweredBy: res.data?.poweredBy || 'Google Gemini',
+        poweredBy: 'StudySquad AI',
       };
 
       setChatMessages((prev) => [...prev, aiMsg]);
@@ -681,7 +681,7 @@ const AIStudyStudio = memo(function AIStudyStudio({ squad, user, socket, openAut
         sender: 'ai',
         text: `🧹 **Chat conversation reset!**\n\nAsk me anything about **${customTopic || squad?.subject || 'your subjects'}**—whether you want a problem solved, a concept explained, or practice questions generated!`,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        poweredBy: 'Google Gemini',
+        poweredBy: 'StudySquad AI',
       },
     ]);
   };
@@ -1523,7 +1523,7 @@ const AIStudyStudio = memo(function AIStudyStudio({ squad, user, socket, openAut
                 <h5 className="text-sm font-bold text-white flex items-center gap-2 flex-wrap">
                   <span>AI Study Copilot & Tutor</span>
                   <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 font-bold border border-blue-500/30">
-                    Gemini Vision + Tutor
+                    Vision + AI Tutor
                   </span>
                   {isProUser ? (
                     <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30 flex items-center gap-1">
@@ -1663,7 +1663,7 @@ const AIStudyStudio = memo(function AIStudyStudio({ squad, user, socket, openAut
                   </div>
                   <div className="p-3.5 rounded-2xl bg-neutral-900 border border-white/10 text-xs text-cyan-300 flex items-center gap-2 animate-pulse">
                     <Sparkles className="w-3.5 h-3.5 text-cyan-400 animate-spin" />
-                    <span>Gemini AI Tutor is analyzing your question & screenshot...</span>
+                    <span>StudySquad AI is analyzing your question & screenshot...</span>
                   </div>
                 </div>
               )}
@@ -1694,7 +1694,7 @@ const AIStudyStudio = memo(function AIStudyStudio({ squad, user, socket, openAut
                       Screenshot Ready for AI Analysis
                     </p>
                     <p className="text-[11px] text-neutral-400 truncate">
-                      Ask your question or hit Send — Gemini Vision will analyze and solve it!
+                      Ask your question or hit Send — StudySquad Vision AI will analyze and solve it!
                     </p>
                   </div>
                 </div>
